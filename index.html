@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="bs"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>J.A.R.V.I.S</title>
+<style>
+:root{--c:#19c8ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#02060c;overflow:hidden;font-family:"Segoe UI",Arial,sans-serif;color:var(--c)}
+#gl{position:fixed;inset:0}
+.panel{position:fixed;border:1px solid rgba(25,200,255,.5);background:rgba(2,14,28,.55);padding:10px 12px;font-size:12px;letter-spacing:1px;box-shadow:0 0 14px rgba(25,200,255,.2) inset;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+#menu{left:14px;top:60px;display:flex;flex-direction:column;gap:6px;width:130px}
+#menu button,#sendb,#start button{background:rgba(25,200,255,.12);border:1px solid var(--c);color:var(--c);padding:7px;cursor:pointer;letter-spacing:2px;font-size:11px;text-transform:uppercase}
+#menu button:hover,#sendb:hover{background:rgba(25,200,255,.35)}
+#title{top:10px;left:50%;transform:translateX(-50%);font-size:20px;letter-spacing:10px;text-shadow:0 0 12px var(--c);text-align:center}
+#title small{display:block;font-size:10px;letter-spacing:2px;opacity:.7}
+#clock{right:14px;top:10px;font-size:46px;font-weight:700;padding:4px 14px;text-shadow:0 0 14px var(--c)}
+#stats{right:14px;top:96px;width:190px;line-height:1.9}
+#stats b{color:#fff;float:right}
+#reactor{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);width:120px;height:120px;pointer-events:none;opacity:.9}
+.r{position:absolute;inset:0;border-radius:50%;border:3px solid var(--c);box-shadow:0 0 20px var(--c),0 0 20px var(--c) inset}
+.r.a{border-style:dashed;animation:spin 12s linear infinite}
+.r.b{inset:16px;border-width:2px;border-style:dotted;animation:spin 6s linear infinite reverse}
+.r.c{inset:38px;background:radial-gradient(circle,#fff,var(--c) 60%,transparent 72%);border:0;animation:pulse 2s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{opacity:.5;transform:scale(.85)}}
+#sub{bottom:14px;left:50%;transform:translateX(-50%);width:min(640px,92vw);text-align:center;font-size:14px;min-height:62px}
+#sub div{margin:2px 0}#you{color:#9fdcff;opacity:.8}#jv{color:#fff}
+#row{display:flex;gap:6px;margin-top:6px}
+#txt{flex:1;background:rgba(0,0,0,.4);border:1px solid rgba(25,200,255,.5);color:#fff;padding:5px;font-size:12px}
+#cam{left:14px;bottom:14px;width:224px;height:168px;padding:0;overflow:hidden;opacity:.85}
+#cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);object-fit:cover}
+#cam video{opacity:.55}
+#hidecam{position:absolute;right:4px;top:4px;z-index:3;background:rgba(0,0,0,.6);border:1px solid var(--c);color:var(--c);font-size:10px;cursor:pointer;padding:2px 6px}
+#showcam{position:fixed;left:14px;bottom:14px;display:none;z-index:5}
+#set{left:160px;top:60px;display:none;width:300px;z-index:6}
+#set input{width:100%;margin:6px 0;background:#000;border:1px solid var(--c);color:#fff;padding:5px}
+#start{position:fixed;inset:0;background:rgba(2,6,12,.92);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;padding:20px}
+#start h1{letter-spacing:14px;font-size:44px;margin:0;text-shadow:0 0 20px var(--c)}
+#start button{font-size:16px;padding:14px 34px}
+#start p{max-width:560px;opacity:.8;line-height:1.6;font-size:13px}
+@media(max-width:700px){#stats,#menu{display:none}#clock{font-size:28px}}
+</style></head><body>
+<canvas id="gl"></canvas>
+
+<div class="panel" id="title">J.A.R.V.I.S<small>JUST A RATHER VERY INTELLIGENT SYSTEM</small></div>
+<div class="panel" id="clock">--:--</div>
+<div class="panel" id="menu">
+  <button data-a="gold">Zlatna</button><button data-a="cyan">Plava</button><button data-a="red">Crvena</button>
+  <button data-a="reset">Reset</button><button data-a="mic">Mikrofon</button><button data-a="set">Postavke</button>
+</div>
+<div class="panel" id="stats">ZOOM <b id="sz">0%</b><br>RUKE <b id="sh">0</b><br>GEST <b id="sg">—</b><br>MIK <b id="sm">OFF</b><br>MOD <b id="sc">ZLATNA</b></div>
+<div id="reactor"><div class="r a"></div><div class="r b"></div><div class="r c"></div></div>
+<div class="panel" id="sub"><div id="you"></div><div id="jv">Sistem spreman, Sir.</div>
+  <div id="row"><input id="txt" placeholder="ili ukucaj pitanje..."><button id="sendb">Pošalji</button></div></div>
+
+<div class="panel" id="cam"><button id="hidecam">SAKRIJ</button><video id="vid" playsinline muted></video><canvas id="ov" width="320" height="240"></canvas></div>
+<button class="panel" id="showcam" style="cursor:pointer;color:#19c8ff">KAMERA</button>
+
+<div class="panel" id="set">Anthropic API ključ (neobavezno, za opća pitanja):
+  <input id="key" type="password" placeholder="sk-ant-...">
+  <small>Ključ ostaje samo u tvom browseru (localStorage).</small></div>
+
+<div id="start">
+  <h1>J.A.R.V.I.S</h1>
+  <p>Dopusti kameru i mikrofon.<br>
+  <b>Otvoren dlan</b> – pomjeraj = rotacija &nbsp;|&nbsp; <b>Dvije ruke</b> razmakni/primakni = zoom &nbsp;|&nbsp;
+  <b>Štipanje</b> (palac+kažiprst, ostali prsti savijeni) = zoom &nbsp;|&nbsp; <b>Šaka</b> = promjena boje.<br>
+  Glas: "Jarvis, koliko je sati", "plava", "uđi u kuglu", "izađi", "sakrij kameru"... Miš: povuci / kotačić.</p>
+  <button id="go">POKRENI SISTEM</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/hands.js" crossorigin="anonymous"></script>
+<script>
+const $=id=>document.getElementById(id);
+/* ---------- THREE ---------- */
+const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x02060c,.02);
+const camera=new THREE.PerspectiveCamera(65,1,.01,200);
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+const R=4,N=3800,group=new THREE.Group();scene.add(group);
+const pos=new Float32Array(N*3),rnd=new Float32Array(N),col=new Float32Array(N*3);
+for(let i=0;i<N;i++){
+  const u=Math.random()*2-1,t=Math.random()*Math.PI*2,s=Math.sqrt(1-u*u);
+  const r=i<N*.7?R*(.94+.06*Math.random()):R*Math.cbrt(Math.random());
+  pos[i*3]=r*s*Math.cos(t);pos[i*3+1]=r*u;pos[i*3+2]=r*s*Math.sin(t);rnd[i]=Math.random();
+}
+const cv=document.createElement('canvas');cv.width=cv.height=64;
+const cx=cv.getContext('2d'),gr=cx.createRadialGradient(32,32,0,32,32,32);
+gr.addColorStop(0,'#fff');gr.addColorStop(.3,'rgba(255,255,255,.8)');gr.addColorStop(1,'rgba(255,255,255,0)');
+cx.fillStyle=gr;cx.fillRect(0,0,64,64);
+const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+pg.setAttribute('color',new THREE.BufferAttribute(col,3));
+const pm=new THREE.PointsMaterial({size:.07,map:new THREE.CanvasTexture(cv),vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+group.add(new THREE.Points(pg,pm));
+// neural lines
+const M=750,seg=[];
+for(let i=0;i<M;i++){const d=[];
+  for(let j=0;j<M;j++){if(i===j)continue;const dx=pos[i*3]-pos[j*3],dy=pos[i*3+1]-pos[j*3+1],dz=pos[i*3+2]-pos[j*3+2];d.push([dx*dx+dy*dy+dz*dz,j])}
+  d.sort((a,b)=>a[0]-b[0]);
+  for(let k=0;k<2;k++)if(d[k][0]<1.6){const j=d[k][1];seg.push(pos[i*3],pos[i*3+1],pos[i*3+2],pos[j*3],pos[j*3+1],pos[j*3+2])}
+}
+const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(seg,3));
+const lm=new THREE.LineBasicMaterial({transparent:true,opacity:.28,blending:THREE.AdditiveBlending,depthWrite:false});
+group.add(new THREE.LineSegments(lg,lm));
+// inner core
+const core=new THREE.Mesh(new THREE.SphereGeometry(.35,24,24),new THREE.MeshBasicMaterial({transparent:true,opacity:.35,blending:THREE.AdditiveBlending}));
+group.add(core);
+
+const PAL={gold:{n:'ZLATNA',a:[1,.66,.1],b:[1,.38,0]},cyan:{n:'PLAVA',a:[.1,.78,1],b:[.3,.5,1]},red:{n:'CRVENA',a:[1,.17,.17],b:[1,.45,.2]}};
+const order=['gold','cyan','red'];let pal='gold';
+function applyPal(k){pal=k;const p=PAL[k];
+  for(let i=0;i<N;i++)for(let c=0;c<3;c++)col[i*3+c]=p.a[c]+(p.b[c]-p.a[c])*rnd[i];
+  pg.attributes.color.needsUpdate=true;lm.color.setRGB(...p.a);core.material.color.setRGB(...p.a);
+  $('sc').textContent=p.n}
+applyPal('gold');
+
+/* ---------- state ---------- */
+let zoom=0,zoomT=0,vx=0,vy=0,t0=0,handsN=0;
+function setZoom(v){zoomT=Math.max(0,Math.min(1,v))}
+function animate(t){requestAnimationFrame(animate);t*=.001;
+  zoom+=(zoomT-zoom)*.07;
+  group.rotation.y+=vy+.0015;group.rotation.x+=vx;vx*=.94;vy*=.94;
+  const d=16*Math.pow(1-zoom,1.6)+.2;
+  camera.position.set(0,0,d);camera.lookAt(0,0,0);camera.fov=65+zoom*20;camera.updateProjectionMatrix();
+  const pulse=1+.18*Math.sin(t*2.2);
+  pm.size=.07*pulse;lm.opacity=.2+.12*Math.sin(t*1.7);core.scale.setScalar(pulse);
+  $('sz').textContent=Math.round(zoom*100)+'%';
+  renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+
+/* mouse fallback */
+let md=false,lx=0,ly=0;
+$('gl').addEventListener('pointerdown',e=>{md=true;lx=e.clientX;ly=e.clientY});
+addEventListener('pointerup',()=>md=false);
+addEventListener('pointermove',e=>{if(!md)return;vy+=(e.clientX-lx)*.0004;vx+=(e.clientY-ly)*.0004;lx=e.clientX;ly=e.clientY});
+addEventListener('wheel',e=>setZoom(zoomT-e.deltaY*.0008),{passive:true});
+
+/* clock */
+setInterval(()=>{const d=new Date();$('clock').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},1000);
+
+/* ---------- HANDS ---------- */
+const vid=$('vid'),ov=$('ov'),oc=ov.getContext('2d');
+let prev=null,lastFist=0,gest='—';
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const curled=(h,tip,pip)=>dist(h[tip],h[0])<dist(h[pip],h[0])*1.05;
+function onHands(res){
+  oc.clearRect(0,0,320,240);
+  const L=res.multiHandLandmarks||[];handsN=L.length;$('sh').textContent=L.length;
+  for(const h of L){
+    oc.strokeStyle='rgba(25,200,255,.8)';oc.lineWidth=2;
+    if(window.HAND_CONNECTIONS)for(const [a,b] of HAND_CONNECTIONS){oc.beginPath();oc.moveTo(h[a].x*320,h[a].y*240);oc.lineTo(h[b].x*320,h[b].y*240);oc.stroke()}
+    oc.fillStyle='#ffb030';for(const p of h){oc.beginPath();oc.arc(p.x*320,p.y*240,3,0,7);oc.fill()}
+  }
+  const palm=h=>({x:1-(h[0].x+h[5].x+h[17].x)/3,y:(h[0].y+h[5].y+h[17].y)/3});
+  if(L.length===2){
+    const a=palm(L[0]),b=palm(L[1]);
+    setZoom((Math.hypot(a.x-b.x,a.y-b.y)-.15)/.6);gest='ZOOM 2 RUKE';prev=null;
+  }else if(L.length===1){
+    const h=L[0],c=[curled(h,8,6),curled(h,12,10),curled(h,16,14),curled(h,20,18)];
+    if(c.every(Boolean)){ // fist
+      gest='ŠAKA';prev=null;
+      if(performance.now()-lastFist>1200){lastFist=performance.now();applyPal(order[(order.indexOf(pal)+1)%3])}
+    }else if(c[1]&&c[2]&&c[3]){ // pinch
+      gest='ŠTIPANJE';prev=null;
+      const r=dist(h[4],h[8])/dist(h[0],h[9]);setZoom((r-.2)/.8);
+    }else{ // open palm rotate
+      gest='ROTACIJA';const p=palm(h);
+      if(prev){vy+=(p.x-prev.x)*.12;vx+=(p.y-prev.y)*.12}
+      prev=p;
+    }
+  }else{gest='—';prev=null}
+  $('sg').textContent=gest;
+}
+async function startHands(){
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}});
+    vid.srcObject=stream;await vid.play();
+    const hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1646424915/${f}`});
+    hands.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.5});
+    hands.onResults(onHands);
+    let busy=false;
+    (async function loop(){
+      if(vid.readyState>=2&&!busy){busy=true;try{await hands.send({image:vid})}catch(e){}busy=false}
+      requestAnimationFrame(loop)})();
+  }catch(e){say('Sir, kamera nije dostupna: '+e.message)}
+}
+$('hidecam').onclick=()=>{$('cam').style.display='none';$('showcam').style.display='block'};
+$('showcam').onclick=()=>{$('cam').style.display='block';$('showcam').style.display='none'};
+
+/* ---------- VOICE ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listening=false,speaking=false;
+function pickVoice(){const v=speechSynthesis.getVoices();
+  return v.find(x=>/^(hr|bs|sr)/i.test(x.lang))||v.find(x=>/^en-GB/i.test(x.lang)&&/male|daniel|google uk english male/i.test(x.name))||null}
+function say(text){
+  $('jv').textContent='J.A.R.V.I.S: '+text;
+  if(!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text),v=pickVoice();
+  if(v){u.voice=v;u.lang=v.lang}else u.lang='hr-HR';
+  u.rate=1;u.pitch=.85;
+  u.onstart=()=>{speaking=true;try{rec&&rec.stop()}catch(e){}};
+  u.onend=u.onerror=()=>{speaking=false;if(listening)try{rec.start()}catch(e){}};
+  speechSynthesis.speak(u);
+}
+function startMic(){
+  if(!SR){say('Sir, ovaj browser ne podržava prepoznavanje govora. Koristite Chrome ili Edge.');return}
+  if(listening){listening=false;try{rec.stop()}catch(e){}$('sm').textContent='OFF';return}
+  rec=new SR();rec.lang='hr-HR';rec.continuous=true;rec.interimResults=false;
+  rec.onresult=e=>{const t=e.results[e.results.length-1][0].transcript.trim();if(t)handle(t)};
+  rec.onend=()=>{if(listening&&!speaking)try{rec.start()}catch(e){}};
+  rec.onerror=e=>{if(e.error==='not-allowed'){listening=false;$('sm').textContent='OFF'}};
+  listening=true;try{rec.start()}catch(e){}$('sm').textContent='ON';
+}
+const norm=s=>s.toLowerCase().replace(/đ/g,'d').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const jokes=['Sir, zašto programeri mrze prirodu? Previše buba.','Sir, moj smisao za humor radi na stotinu posto, ali samo kad je baterija puna.','Sir, rekao bih vic o UDP-u, ali ne bih znao da li ste ga primili.'];
+let hist=[];
+async function wiki(raw){
+  const q=raw.replace(/^(jarvis[, ]*)?(ko je bio|ko je|ko su|tko je|tko su|šta je|što je|šta su|što su|šta znaš o|reci mi nešto o|reci mi o|reci mi|objasni)\s*/i,'').replace(/[?.!]/g,'').trim()||raw;
+  for(const lang of ['hr','bs','en']){
+    try{
+      const s=await(await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=1&format=json&origin=*`)).json();
+      const h=s.query&&s.query.search[0];if(!h)continue;
+      const r=await(await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(h.title)}`)).json();
+      if(r.extract)return r.extract.split(/(?<=[.!?])\s+/).slice(0,2).join(' ');
+    }catch(e){}
+  }
+  return null;
+}
+async function handle(raw){
+  $('you').textContent='Vi: '+raw;
+  const t=norm(raw),has=(...w)=>w.some(x=>t.includes(x));
+  const now=new Date();
+  if(has('sati','koliko je sati','tacno vrijeme'))return say(`Sir, sada je ${now.getHours()} i ${String(now.getMinutes()).padStart(2,'0')}.`);
+  if(has('datum','koji je dan','koji je danas'))return say('Sir, danas je '+now.toLocaleDateString('hr-HR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.');
+  if(has('zlatn','narandz'))return(applyPal('gold'),say('Zlatni mod aktiviran, Sir.'));
+  if(has('plav'))return(applyPal('cyan'),say('Plavi mod aktiviran, Sir.'));
+  if(has('crven'))return(applyPal('red'),say('Crveni mod aktiviran, Sir.'));
+  if(has('udji','unutra','uvecaj','zumiraj'))return(setZoom(1),say('Ulazim u sferu, Sir.'));
+  if(has('izadji','smanji','van','reset'))return(setZoom(0),say('Izlazim iz sfere, Sir.'));
+  if(has('sakrij kamer'))return($('hidecam').click(),say('Kamera sakrivena.'));
+  if(has('prikazi kamer','pokazi kamer'))return($('showcam').click(),say('Kamera prikazana.'));
+  if(has('ko si','tko si','sta si ti'))return say('Ja sam J.A.R.V.I.S., vaš virtualni asistent, Sir. Na usluzi.');
+  if(has('zdravo','bok','pozdrav','dobar dan','dobro jutro','dobra vece'))return say('Dobar dan, Sir. Kako vam mogu pomoći?');
+  if(has('vic','sala','nasmij'))return say(jokes[Math.floor(Math.random()*jokes.length)]);
+  if(has('hvala'))return say('Uvijek, Sir.');
+  let key='';try{key=localStorage.getItem('jv_key')||''}catch(e){}
+  if(!key){
+    $('jv').textContent='J.A.R.V.I.S: tražim...';
+    const a=await wiki(raw);
+    return say(a||'Sir, nisam pronašao ništa o tome.');
+  }
+  hist.push({role:'user',content:raw});hist=hist.slice(-8);
+  $('jv').textContent='J.A.R.V.I.S: razmišljam...';
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:300,system:'Ti si J.A.R.V.I.S. iz filma Iron Man: pristojan, britanski suzdržan, malo duhovit. Korisnika oslovljavaš sa "Sir". Odgovaraj na jeziku korisnika (bosanski/hrvatski/srpski), najviše 2 kratke rečenice, bez markdowna, jer se odgovor izgovara naglas.',messages:hist})});
+    const d=await r.json();const a=(d.content&&d.content[0]&&d.content[0].text)||('Greška: '+(d.error&&d.error.message||'nepoznata'));
+    hist.push({role:'assistant',content:a});say(a);
+  }catch(e){say('Sir, veza sa serverom nije uspjela.')}
+}
+$('sendb').onclick=()=>{const v=$('txt').value.trim();if(v){$('txt').value='';handle(v)}};
+$('txt').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendb').click()});
+try{$('key').value=localStorage.getItem('jv_key')||''}catch(e){}
+$('key').oninput=()=>{try{localStorage.setItem('jv_key',$('key').value.trim())}catch(e){}};
+document.querySelectorAll('#menu button').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+  if(a==='reset'){setZoom(0)}else if(a==='mic')startMic();
+  else if(a==='set'){const s=$('set');s.style.display=s.style.display==='block'?'none':'block'}else applyPal(a)});
+speechSynthesis&&(speechSynthesis.onvoiceschanged=()=>{});
+
+$('go').onclick=()=>{$('start').style.display='none';startHands();startMic();
+  setTimeout(()=>say('Dobar dan, Sir. Svi sistemi su operativni.'),300)};
+</script></body></html>
